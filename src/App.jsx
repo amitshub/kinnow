@@ -7,6 +7,7 @@ import LoginScreen from "./screens/LoginScreen";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Toast from "./components/Toast";
+import BusyOverlay from "./components/BusyOverlay";
 import AdminHeader from "./components/AdminHeader";
 import AdminFooter from "./components/AdminFooter";
 
@@ -158,6 +159,7 @@ export default function App() {
       <div className="kinnow-app">
         <LoginScreen onLogin={handleLogin} />
         <Toast show={toast.show} message={toast.msg} />
+      <BusyOverlay />
       </div>
     );
   }
@@ -641,6 +643,7 @@ function AdminApp({ session, onLogout, toast, showToast }) {
       />
 
       <Toast show={toast.show} message={toast.msg} />
+      <BusyOverlay />
     </div>
   );
 }
@@ -1045,6 +1048,7 @@ function WorkerApp({ session, onLogout, toast, showToast }) {
       />
 
       <Toast show={toast.show} message={toast.msg} />
+      <BusyOverlay />
     </div>
   );
 }

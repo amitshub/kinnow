@@ -26,6 +26,43 @@ export function setToken(token, remember = true) {
   }
 }
 
+/* ---- Busy tracking ----
+   Every save/update/delete (anything that is not a GET) is counted while it is in flight, so the app can show
+   a full-screen loader that blocks the screen behind it. An identical request fired again while the first one
+   is still running (a double tap) is not sent twice: it shares the first request's result. */
+let pendingWrites = 0;
+const busyListeners = new Set();
+const inFlight = new Map();
+export const busy = {
+  subscribe(fn) {
+    busyListeners.add(fn);
+    return () => busyListeners.delete(fn);
+  },
+  getSnapshot() {
+    return pendingWrites;
+  },
+};
+function setPending(delta) {
+  pendingWrites += delta;
+  busyListeners.forEach((fn) => fn());
+}
+
+function request(path, opts = {}) {
+  const method = opts.method || "GET";
+  if (method === "GET") return rawRequest(path, opts);
+
+  const key = opts.isForm ? null : `${method} ${path} ${JSON.stringify(opts.body ?? null)}`;
+  if (key && inFlight.has(key)) return inFlight.get(key);
+
+  setPending(1);
+  const promise = rawRequest(path, opts).finally(() => {
+    setPending(-1);
+    if (key) inFlight.delete(key);
+  });
+  if (key) inFlight.set(key, promise);
+  return promise;
+}
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -33,7 +70,7 @@ class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", body, isForm = false } = {}) {
+async function rawRequest(path, { method = "GET", body, isForm = false } = {}) {
   const headers = {};
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
